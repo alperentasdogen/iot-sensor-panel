@@ -120,3 +120,19 @@ def test_telemetry_subscription_matches_every_device():
     settings = load_settings({"MQTT_TOPIC_PREFIX": "plant1"})
 
     assert settings.telemetry_subscription == "plant1/+/telemetry"
+
+
+def test_api_url_defaults_to_local_api():
+    assert load_settings({}).api_url == "http://127.0.0.1:8000"
+
+
+def test_api_url_trailing_slash_is_removed():
+    settings = load_settings({"API_URL": " https://panel.example:8443/ "})
+
+    assert settings.api_url == "https://panel.example:8443"
+
+
+@pytest.mark.parametrize("url", ["", "127.0.0.1:8000", "ftp://host", "http://"])
+def test_invalid_api_url_raises(url):
+    with pytest.raises(ValueError, match="API_URL"):
+        load_settings({"API_URL": url})

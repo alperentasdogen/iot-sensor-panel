@@ -3,6 +3,7 @@
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
@@ -19,6 +20,7 @@ class Settings:
     device_ids: tuple[str, ...]
     publish_interval_seconds: float
     database_path: str
+    api_url: str
 
     def telemetry_topic(self, device_id: str) -> str:
         """Return the MQTT topic used for a device's sensor readings."""
@@ -50,6 +52,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     database_path = env.get("DATABASE_PATH", "data/sensors.db").strip()
     if not database_path:
         raise ValueError("DATABASE_PATH must not be empty")
+    api_url = env.get("API_URL", "http://127.0.0.1:8000").strip().rstrip("/")
+    parsed_api_url = urlparse(api_url)
+    if parsed_api_url.scheme not in ("http", "https") or not parsed_api_url.netloc:
+        raise ValueError(
+            f"API_URL must be an http(s) URL such as http://127.0.0.1:8000, got {api_url!r}"
+        )
 
     return Settings(
         mqtt_host=env.get("MQTT_HOST", "localhost"),
@@ -60,4 +68,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         device_ids=device_ids,
         publish_interval_seconds=interval,
         database_path=database_path,
+        api_url=api_url,
     )
