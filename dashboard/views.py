@@ -74,7 +74,16 @@ def measurement_chart(frame: pd.DataFrame, measurement: str, threshold: Threshol
                 annotation_text=f"Eşik {limit:g}",
                 annotation_position="top left",
             )
-    figure.update_layout(height=320, margin={"l": 10, "r": 10, "t": 50, "b": 10})
+    figure.update_layout(
+        height=320,
+        margin={"l": 10, "r": 10, "t": 50, "b": 10},
+        # Legend above the plot, so the lines get the full width.
+        legend={"orientation": "h", "x": 1, "xanchor": "right", "y": 1.02, "yanchor": "bottom"},
+        legend_title_text="",
+    )
+    # Clock time only: the window is at most 30 minutes and the default date
+    # label would be in English.
+    figure.update_xaxes(title_text=None, tickformat="%H:%M:%S")
     return figure
 
 

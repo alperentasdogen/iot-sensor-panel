@@ -114,3 +114,12 @@ def test_alarm_table_has_turkish_columns_and_local_times():
 
 def test_alarm_table_of_no_alarms_is_empty():
     assert alarm_table([], tz=UTC).empty
+
+
+def test_measurement_chart_shows_clock_time_and_legend_on_top():
+    frame = readings_frame([make_reading()], tz=UTC)
+
+    figure = measurement_chart(frame, "temperature", DEFAULT_THRESHOLDS["temperature"])
+
+    assert figure.layout.xaxis.tickformat == "%H:%M:%S"
+    assert figure.layout.legend.orientation == "h"

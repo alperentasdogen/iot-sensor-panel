@@ -94,7 +94,8 @@ def test_shows_device_cards_charts_and_alarms(fake_api):
     assert "🟢 Normal" in markdown_text(app)
     assert "🔴 Alarm" in markdown_text(app)
     assert len(app.metric) == 8
-    assert "⚠️ Sıcaklık" in [metric.label for metric in app.metric]
+    assert "⚠️ Sıcaklık (°C)" in [metric.label for metric in app.metric]
+    assert app.metric[0].value == "50"
     assert "Alarmlar (1)" in [h.value for h in app.subheader]
     assert app.dataframe[0].value.iloc[0]["Cihaz"] == "MOTOR-002"
 

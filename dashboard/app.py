@@ -74,10 +74,11 @@ def device_cards(latest: list[dict], thresholds: dict[str, Threshold]) -> None:
             alarming = {alarm.measurement for alarm in find_alarms([reading], thresholds)}
             left, right = st.columns(2)
             for index, (measurement, info) in enumerate(MEASUREMENTS.items()):
-                label = f"⚠️ {info.label}" if measurement in alarming else info.label
-                (left if index % 2 == 0 else right).metric(
-                    label, f"{reading[measurement]:g} {info.unit}"
-                )
+                # The unit goes into the label so the value fits in a narrow card.
+                label = f"{info.label} ({info.unit})"
+                if measurement in alarming:
+                    label = f"⚠️ {label}"
+                (left if index % 2 == 0 else right).metric(label, f"{reading[measurement]:g}")
             seen = datetime.fromisoformat(reading["timestamp"]).astimezone(zone)
             st.caption(f"Son ölçüm: {seen:%H:%M:%S}")
 
@@ -119,7 +120,11 @@ def render_dashboard(
     alarms = find_alarms(newest_first, thresholds)
     st.subheader(f"Alarmlar ({len(alarms)})")
     if alarms:
-        st.dataframe(alarm_table(alarms), hide_index=True)
+        st.dataframe(
+            alarm_table(alarms),
+            hide_index=True,
+            column_config={"Zaman": st.column_config.DatetimeColumn(format="HH:mm:ss")},
+        )
     else:
         st.success("Seçilen zaman aralığında eşik aşımı yok.")
     st.caption(f"Son güncelleme: {datetime.now(local_time_zone()):%H:%M:%S}")
