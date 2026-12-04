@@ -1,4 +1,4 @@
-# P0016 - Industrial IoT Sensor Monitoring Dashboard
+# Endüstriyel IoT Sensör İzleme Paneli
 
 ## Proje Hakkında
 Bu proje, endüstriyel ortamlardaki sensör verilerinin MQTT protokolü üzerinden gerçek zamanlı izlenmesini amaçlayan bir IoT uygulamasıdır.
@@ -32,7 +32,8 @@ Sıcaklık, nem, titreşim ve motor akımı gibi sensör verilerini simüle eder
 - Birden fazla cihaz için MQTT publisher geliştirildi (`simulator/publisher.py`).
 - MQTT subscriber geliştirildi: `factory/+/telemetry` dinlenir, gelen mesajlar doğrulanır ve SQLite'a kaydedilir (`collector/subscriber.py`, `storage/database.py`).
 - Salt okunur REST API geliştirildi: `/health`, `/devices`, `/readings/latest`, `/readings`, `/stats` (`api/`).
-- 96 otomatik test yazıldı (birim, API ve MQTT entegrasyon testleri); GitHub Actions her PR'da lint, format ve testleri çalıştırır.
+- Streamlit + Plotly dashboard geliştirildi: cihaz kartları, canlı grafikler, otomatik yenileme, ayarlanabilir alarm eşikleri ve veri göndermeyi bırakan cihazların tespiti (`dashboard/`).
+- 143 otomatik test yazıldı (birim, API, dashboard ve MQTT entegrasyon testleri); GitHub Actions her PR'da lint, format ve testleri çalıştırır.
 - Mimari, karşılaşılan zorluklar ve yapay zeka kullanımı `docs/` klasöründe belgelendi.
 
 ## Çalıştırma
@@ -58,6 +59,12 @@ REST API'yi üçüncü bir terminalde başlatın:
 python -m api.main
 ```
 API yalnızca bu bilgisayardan erişilebilir: `http://127.0.0.1:8000`. Etkileşimli belge ve deneme sayfası: `http://127.0.0.1:8000/docs`. Endpoint'lerin listesi `docs/mimari.md` içindedir.
+
+Dashboard'u dördüncü bir terminalde, proje klasöründen başlatın:
+```powershell
+python -m streamlit run dashboard/app.py
+```
+Panel `http://localhost:8501` adresinde açılır. Veriler API üzerinden okunur; API'nin adresi `.env` içindeki `API_URL` ile değiştirilebilir.
 
 ## Yapay Zeka Kullanımı
 Projenin geliştirilmesinde Claude'dan yazılım mimarisi, Python kodları, hata ayıklama ve test geliştirme konularında destek alınmaktadır.

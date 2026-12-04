@@ -14,7 +14,7 @@ flowchart LR
     BRK -- "MQTT subscribe<br/>factory/+/telemetry" --> SUB["Subscriber<br/>collector/subscriber.py"]
     SUB -- "doğrula + kaydet" --> DB[("SQLite<br/>data/sensors.db")]
     DB -- "okuma" --> API["REST API<br/>api/app.py"]
-    API -- "HTTP / JSON" --> UI["Dashboard<br/>Streamlit + Plotly (planlandı)"]
+    API -- "HTTP / JSON" --> UI["Dashboard<br/>dashboard/app.py"]
 ```
 
 | Bileşen | Klasör | Sorumluluk | Durum |
@@ -26,7 +26,7 @@ flowchart LR
 | Subscriber | `collector/subscriber.py` | Mesajları dinler, doğrular, veritabanına yazar | Tamamlandı |
 | Depolama | `storage/database.py` | Tablo şeması, kayıt ekleme ve sorgulama | Tamamlandı |
 | REST API | `api/` | Veritabanındaki ölçümleri HTTP üzerinden sunar | Tamamlandı |
-| Dashboard | `dashboard/` | Canlı grafikler, cihaz seçici, alarm eşikleri | Planlandı (PR #4) |
+| Dashboard | `dashboard/` | Canlı grafikler, cihaz seçici, alarm eşikleri | Tamamlandı |
 
 ## Veri Akışı
 
@@ -57,6 +57,24 @@ Girdi doğrulama (hatalı istek `422` alır):
 
 Veritabanı açılamazsa API `503 Database unavailable` döndürür; iç hata ayrıntıları istemciye gösterilmez,
 yalnızca sunucu loguna yazılır.
+
+## Dashboard
+
+`python -m streamlit run dashboard/app.py` ile `http://localhost:8501` adresinde çalışır ve verileri
+yalnızca REST API üzerinden okur (`API_URL`).
+
+| Modül | Sorumluluk |
+|---|---|
+| `dashboard/alarms.py` | Ölçüm etiketleri, varsayılan eşikler ve eşik kontrolü; Streamlit'e bağımlı değildir |
+| `dashboard/api_client.py` | API çağrıları; her hata `ApiError` olarak toplanır, 5 saniyelik zaman aşımı vardır |
+| `dashboard/views.py` | Tablo, grafik ve cihaz durumu üreten saf fonksiyonlar |
+| `dashboard/app.py` | Yalnızca sayfa düzeni |
+
+- **Cihaz durumu:** 🟢 normal, 🔴 en az bir ölçüm eşik dışında, ⚪ son ölçüm 30 saniyeden eski (veri gelmiyor).
+- **Varsayılan eşikler:** sıcaklık > 80 °C, nem > %65, titreşim > 8 mm/s, akım > 14 A. Yan menüden alt ve üst sınır canlı değiştirilebilir; sınıra eşit değer normaldir.
+- **Otomatik yenileme:** `st.fragment(run_every=...)` ile yalnızca veri bölümü yenilenir; yan menüdeki seçimler korunur.
+- **Zaman aralığı** en fazla 30 dakikadır: API istek başına en çok 1000 ölçüm döndürür, 2 saniyelik aralıkla 30 dakika cihaz başına 900 ölçümdür.
+- Saatler veritabanında UTC tutulur, ekranda yerel saatle gösterilir.
 
 ## Mesaj Biçimi
 
