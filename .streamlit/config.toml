@@ -1,0 +1,9 @@
+# Streamlit settings used when the dashboard is started from the project folder.
+
+[client]
+# Hide the "Deploy" button and developer menu items; this app is run locally.
+toolbarMode = "viewer"
+
+[browser]
+# Do not send usage statistics to Streamlit.
+gatherUsageStats = false
