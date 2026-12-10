@@ -28,6 +28,41 @@ class SubscriberContext:
     conn: sqlite3.Connection
 
 
+def _parse_device_id(data: dict, topic: str) -> str:
+    """Return the message's device id; it must match the device segment of the topic."""
+    device_id = data.get("device_id")
+    if not isinstance(device_id, str) or not device_id.strip():
+        raise ValueError("device_id must be a non-empty string")
+    device_id = device_id.strip()
+    topic_parts = topic.split("/")
+    if len(topic_parts) < 2 or topic_parts[-2] != device_id.lower():
+        raise ValueError(f"device_id {device_id!r} does not match topic {topic!r}")
+    return device_id
+
+
+def _parse_timestamp(raw_timestamp: object) -> str:
+    """Return the timestamp converted to UTC; it must be ISO 8601 with a time zone."""
+    if not isinstance(raw_timestamp, str):
+        raise ValueError("timestamp must be an ISO 8601 string")
+    try:
+        timestamp = datetime.fromisoformat(raw_timestamp)
+    except ValueError as error:
+        raise ValueError(f"timestamp is not ISO 8601: {raw_timestamp!r}") from error
+    if timestamp.tzinfo is None:
+        raise ValueError("timestamp must include a time zone")
+    return timestamp.astimezone(UTC).isoformat()
+
+
+def _parse_measurement(field: str, value: object) -> float:
+    """Return a measurement as float; it must be a finite number and not a bool."""
+    # bool is a subclass of int, so reject it explicitly.
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ValueError(f"{field} must be a number")
+    if not math.isfinite(value):
+        raise ValueError(f"{field} must be finite")
+    return float(value)
+
+
 def parse_reading(topic: str, payload: bytes) -> dict[str, str | float]:
     """Validate a telemetry message and return it as a normalised reading.
 
@@ -41,36 +76,12 @@ def parse_reading(topic: str, payload: bytes) -> dict[str, str | float]:
     if not isinstance(data, dict):
         raise ValueError("payload must be a JSON object")
 
-    device_id = data.get("device_id")
-    if not isinstance(device_id, str) or not device_id.strip():
-        raise ValueError("device_id must be a non-empty string")
-    device_id = device_id.strip()
-    topic_parts = topic.split("/")
-    if len(topic_parts) < 2 or topic_parts[-2] != device_id.lower():
-        raise ValueError(f"device_id {device_id!r} does not match topic {topic!r}")
-
-    raw_timestamp = data.get("timestamp")
-    if not isinstance(raw_timestamp, str):
-        raise ValueError("timestamp must be an ISO 8601 string")
-    try:
-        timestamp = datetime.fromisoformat(raw_timestamp)
-    except ValueError as error:
-        raise ValueError(f"timestamp is not ISO 8601: {raw_timestamp!r}") from error
-    if timestamp.tzinfo is None:
-        raise ValueError("timestamp must include a time zone")
-
     reading: dict[str, str | float] = {
-        "device_id": device_id,
-        "timestamp": timestamp.astimezone(UTC).isoformat(),
+        "device_id": _parse_device_id(data, topic),
+        "timestamp": _parse_timestamp(data.get("timestamp")),
     }
     for field in MEASUREMENT_FIELDS:
-        value = data.get(field)
-        # bool is a subclass of int, so reject it explicitly.
-        if isinstance(value, bool) or not isinstance(value, int | float):
-            raise ValueError(f"{field} must be a number")
-        if not math.isfinite(value):
-            raise ValueError(f"{field} must be finite")
-        reading[field] = float(value)
+        reading[field] = _parse_measurement(field, data.get(field))
     return reading
 
 
