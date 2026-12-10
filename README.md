@@ -16,7 +16,7 @@ Sıcaklık, nem, titreşim ve motor akımı gibi sensör verilerini simüle eder
 - Pytest
 - Git ve GitHub
 
-## Planlanan Özellikler
+## Özellikler
 - Python ile sensör verisi simülasyonu
 - MQTT üzerinden gerçek zamanlı veri iletimi
 - Canlı sensör grafikleri
@@ -33,9 +33,10 @@ Sıcaklık, nem, titreşim ve motor akımı gibi sensör verilerini simüle eder
 - MQTT subscriber geliştirildi: `factory/+/telemetry` dinlenir, gelen mesajlar doğrulanır ve SQLite'a kaydedilir (`collector/subscriber.py`, `storage/database.py`).
 - Salt okunur REST API geliştirildi: `/health`, `/devices`, `/readings/latest`, `/readings`, `/stats` (`api/`).
 - Streamlit + Plotly dashboard geliştirildi: cihaz kartları, canlı grafikler, otomatik yenileme, ayarlanabilir alarm eşikleri ve veri göndermeyi bırakan cihazların tespiti (`dashboard/`).
-- 143 otomatik test yazıldı (birim, API, dashboard ve MQTT entegrasyon testleri); GitHub Actions her PR'da lint, format ve testleri çalıştırır.
+- 143 otomatik test yazıldı (birim, API, dashboard ve MQTT entegrasyon testleri); GitHub Actions her PR'da lint, format ve testleri çalıştırır. CI, Mosquitto'yu kurduğu için entegrasyon testleri de CI'da çalışır.
 - Güvenlik kontrolleri eklendi: Bandit (kod taraması) ve pip-audit (bağımlılık açıkları) her PR'da CI'da çalışır; Dependabot bağımlılık güncellemeleri için haftalık PR açar.
-- Mimari, karşılaşılan zorluklar ve yapay zeka kullanımı `docs/` klasöründe belgelendi.
+- Kod kalitesi analizi yapıldı: test kapsamı %94, ortalama karmaşıklık 2,54 (A). Karmaşıklığı yüksek iki fonksiyon bölündü; karmaşıklığı 10'u geçen fonksiyon artık CI'da hata verir (`docs/kod-kalitesi.md`).
+- Mimari, karşılaşılan zorluklar, kod kalitesi ve yapay zeka kullanımı `docs/` klasöründe belgelendi.
 
 ## Çalıştırma
 Mosquitto, Windows kurulumunda servis olarak 1883 portunda otomatik çalışır; ayrıca başlatılmasına gerek yoktur. Servisin durumunu kontrol etmek için:
@@ -83,12 +84,19 @@ Projenin geliştirilmesinde Claude'dan yazılım mimarisi, Python kodları, hata
 AI tarafından önerilen kodlar çalıştırılarak test edilmektedir.
 
 ## Proje Durumu
-Geliştirme aşamasında.
+Planlanan bütün modüller tamamlandı.
 
-## Geliştirilecek Modüller
-1. MQTT haberleşmesi
-2. Veritabanı ve API
-3. Gerçek zamanlı dashboard
-4. Alarm sistemi
-5. Entegrasyon testleri
-6. Kod kalitesi analizi
+| Modül | Durum | Ayrıntı |
+|---|---|---|
+| 1. MQTT haberleşmesi | Tamamlandı | `simulator/`, `collector/` |
+| 2. Veritabanı ve API | Tamamlandı | `storage/`, `api/` |
+| 3. Gerçek zamanlı dashboard | Tamamlandı | `dashboard/` |
+| 4. Alarm sistemi | Tamamlandı | `dashboard/alarms.py` |
+| 5. Entegrasyon testleri | Tamamlandı | `tests/test_mqtt_integration.py`, CI'da gerçek Mosquitto ile |
+| 6. Kod kalitesi analizi | Tamamlandı | `docs/kod-kalitesi.md` |
+
+## Belgeler
+- `docs/mimari.md`: bileşenler, veri akışı, API, veritabanı şeması ve tasarım kararları
+- `docs/kod-kalitesi.md`: kalite ölçümleri ve yapılan iyileştirmeler
+- `docs/zorluklar.md`: karşılaşılan sorunlar ve çözümleri
+- `docs/ai-kullanim.md`: yapay zekanın nasıl kullanıldığı ve çıktıların nasıl doğrulandığı
