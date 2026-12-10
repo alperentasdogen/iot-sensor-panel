@@ -35,7 +35,9 @@ Yapay zekaya oturum başında şu kurallar verildi ve her adımda uygulandı:
 |---|---|
 | `pytest` (birim + entegrasyon testleri) | Kodun beklenen davranışı gösterdiğini kanıtlar |
 | `ruff check` ve `ruff format` | Stil ve olası hata kalıplarını yakalar |
-| `bandit` | Güvenlik açığı kalıplarını tarar |
+| `bandit` | Uygulama kodunda güvenlik açığı kalıplarını tarar; her PR'da CI'da çalışır |
+| `pip-audit` | Sabitlenmiş bağımlılıklarda bilinen güvenlik açıklarını (CVE) arar; her PR'da CI'da çalışır |
+| Dependabot | Bağımlılıkların ve GitHub Actions'ın yeni sürümleri için haftalık PR açar |
 | Gerçek broker ile uçtan uca çalıştırma | Testlerin göremediği entegrasyon sorunlarını ortaya çıkarır |
 | Geliştiricinin diff incelemesi | Her commit'ten önce değişiklik okunur |
 

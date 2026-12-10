@@ -29,6 +29,14 @@ jobs:
       - name: Check formatting
         run: ruff format --check .
 
+      # Settings come from [tool.bandit] in pyproject.toml (tests are excluded).
+      - name: Security scan (Bandit)
+        run: bandit -c pyproject.toml -r .
+
+      # Fails when a pinned package has a known vulnerability.
+      - name: Dependency audit (pip-audit)
+        run: pip-audit -r requirements-dev.txt
+
       # No MQTT broker runs here, so tests marked 'integration' are skipped.
       - name: Test with coverage
         run: pytest --cov=. --cov-report=term --cov-report=xml

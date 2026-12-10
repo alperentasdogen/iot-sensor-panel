@@ -34,6 +34,7 @@ Sıcaklık, nem, titreşim ve motor akımı gibi sensör verilerini simüle eder
 - Salt okunur REST API geliştirildi: `/health`, `/devices`, `/readings/latest`, `/readings`, `/stats` (`api/`).
 - Streamlit + Plotly dashboard geliştirildi: cihaz kartları, canlı grafikler, otomatik yenileme, ayarlanabilir alarm eşikleri ve veri göndermeyi bırakan cihazların tespiti (`dashboard/`).
 - 143 otomatik test yazıldı (birim, API, dashboard ve MQTT entegrasyon testleri); GitHub Actions her PR'da lint, format ve testleri çalıştırır.
+- Güvenlik kontrolleri eklendi: Bandit (kod taraması) ve pip-audit (bağımlılık açıkları) her PR'da CI'da çalışır; Dependabot bağımlılık güncellemeleri için haftalık PR açar.
 - Mimari, karşılaşılan zorluklar ve yapay zeka kullanımı `docs/` klasöründe belgelendi.
 
 ## Çalıştırma
@@ -65,6 +66,16 @@ Dashboard'u dördüncü bir terminalde, proje klasöründen başlatın:
 python -m streamlit run dashboard/app.py
 ```
 Panel `http://localhost:8501` adresinde açılır. Veriler API üzerinden okunur; API'nin adresi `.env` içindeki `API_URL` ile değiştirilebilir.
+
+## Güvenlik Kontrolleri
+CI'da da çalışan kontrolleri yerelde çalıştırmak için (proje klasöründe, sanal ortam açıkken):
+```powershell
+bandit -c pyproject.toml -r .
+```
+```powershell
+pip-audit -r requirements-dev.txt
+```
+Bandit ayarları `pyproject.toml` içindeki `[tool.bandit]` bölümündedir. Bilerek kabul edilen bulgular ve gerekçeleri `docs/zorluklar.md` içinde yazılıdır.
 
 ## Yapay Zeka Kullanımı
 Projenin geliştirilmesinde Claude'dan yazılım mimarisi, Python kodları, hata ayıklama ve test geliştirme konularında destek alınmaktadır.

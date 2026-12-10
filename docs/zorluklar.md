@@ -89,3 +89,19 @@ ilgili commit ile birlikte verilmiştir.
   ile yuvarlandı ve bunu koruyan bir test eklendi. Bu durum, testlere ek olarak gerçek
   ortamda uçtan uca deneme yapmanın neden gerekli olduğunu gösterdi.
 - **Commit:** `3647d3c fix: round statistics averages to two decimals`
+
+## 9. Bandit'in simülatördeki `random` kullanımını işaretlemesi
+
+- **Sorun:** `bandit` ilk kez çalıştırıldığında uygulama kodunda 4 bulgu verdi; hepsi
+  `simulator/sensor.py` içindeki `random.uniform` çağrılarıydı (B311: standart rastgele sayı
+  üreteci şifreleme için güvenli değildir). Testlerde de çok sayıda `assert` (B101) ve sahte
+  parola (B105) uyarısı vardı.
+- **İnceleme:** Simülatördeki değerler yalnızca sensör gürültüsünü taklit eder; parola, token
+  veya anahtar üretmek için kullanılmaz. Bu yüzden B311 burada gerçek bir açık değildir.
+  `secrets` modülüne geçmek hiçbir şeyi daha güvenli yapmayacak, sadece kodu yanıltıcı
+  hale getirecekti.
+- **Çözüm:** Uyarı tamamen kapatılmadı; yalnızca bu 4 satır `# nosec B311` ile işaretlendi ve
+  gerekçe kodun içine yazıldı. Başka bir dosyada `random` güvenlik amacıyla kullanılırsa
+  Bandit yine uyarır. Testler `pyproject.toml` içindeki `[tool.bandit]` ayarıyla taramadan
+  çıkarıldı. Bandit ve `pip-audit` artık her PR'da CI'da çalışır.
+- **Commit:** `fix: mark simulated sensor noise as non-security random use`

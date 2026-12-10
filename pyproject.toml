@@ -13,6 +13,11 @@ line-length = 100
 # SIM: sadeleştirilebilecek kod
 select = ["E", "W", "F", "I", "B", "UP", "SIM"]
 
+[tool.bandit]
+# Testler assert kullanır ve sahte parolalar ("secret") içerir; Bandit bunları
+# B101/B105 olarak işaretler. Testler üretimde çalışmadığı için taranmaz.
+exclude_dirs = ["tests", ".venv"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
