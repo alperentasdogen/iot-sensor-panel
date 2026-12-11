@@ -14,9 +14,10 @@ ve gerektiğinde düzeltilir veya reddedilir. Kararları geliştirici verir.
 ## Kullanım Alanları
 
 - **Tasarım:** Modül yapısı (`collector/`, `storage/`), veritabanı şeması, mesaj doğrulama kuralları.
-- **Kod yazımı:** Subscriber, depolama katmanı, ayar modülündeki eklemeler.
-- **Test yazımı:** Birim testleri, sahte (fake) MQTT istemcileri, uçtan uca entegrasyon testi.
+- **Kod yazımı:** Ayar modülü, MQTT publisher ve subscriber, depolama katmanı, REST API, dashboard ve alarm kontrolleri.
+- **Test yazımı:** Birim testleri, sahte (fake) MQTT istemcileri, API ve dashboard testleri, uçtan uca entegrasyon testi.
 - **Hata ayıklama ve kontrol:** Ortamın incelenmesi (Mosquitto ayarları, dinlenen portlar), testlerin tekrar tekrar çalıştırılarak kararsızlık aranması.
+- **Güvenlik:** Bandit ve pip-audit bulgularının analizi, CI adımları ve Dependabot yapılandırması.
 - **Dokümantasyon:** README, mimari, zorluklar ve bu belge.
 
 ## Çalışma Kuralları
@@ -65,6 +66,5 @@ Yapay zekaya oturum başında şu kurallar verildi ve her adımda uygulandı:
 
 - Yapay zeka, broker ayarlarını değiştirmek veya parola girmek gibi sistem düzeyindeki
   işlemleri geliştiricinin yerine yapmaz; bu adımlar geliştiriciye bırakılır.
-- Yapay zekanın yazdığı her satır geliştiricinin sorumluluğundadır. Sunumda koda hakimiyet
-  sorgulanacağı için her önemli karar bu belgede ve `docs/mimari.md` içinde gerekçesiyle
-  yazılmıştır.
+- Yapay zekanın yazdığı her satır geliştiricinin sorumluluğundadır. Bu yüzden her önemli
+  karar bu belgede ve `docs/mimari.md` içinde gerekçesiyle yazılmıştır.
