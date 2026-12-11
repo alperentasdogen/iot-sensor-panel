@@ -1,94 +1,286 @@
 # Endüstriyel IoT Sensör İzleme Paneli
 
-## Proje Hakkında
-Bu proje, endüstriyel ortamlardaki sensör verilerinin MQTT protokolü üzerinden gerçek zamanlı izlenmesini amaçlayan bir IoT uygulamasıdır.
+[![CI](https://github.com/alperentasdogen/iot-sensor-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/alperentasdogen/iot-sensor-panel/actions/workflows/ci.yml)
 
-## Projenin Amacı
-Sıcaklık, nem, titreşim ve motor akımı gibi sensör verilerini simüle ederek merkezi bir kontrol panelinde görüntülemek, geçmiş ölçümleri kaydetmek ve belirlenen eşik değerleri aşıldığında alarm oluşturmaktır.
+Endüstriyel ortamlardaki sensör verilerini MQTT üzerinden gerçek zamanlı izleyen bir IoT
+uygulaması. Sıcaklık, nem, titreşim ve motor akımı ölçümleri simüle edilir, mesaj kuyruğu
+(MQTT) üzerinden toplanır, SQLite veritabanına kaydedilir, bir REST API ile sunulur ve canlı bir
+panelde gösterilir. Eşik değerleri aşıldığında panel alarm verir.
+
+Proje, dersin proje önerilerindeki **P0016 – IoT Sensör Paneli** fikrine dayanır.
+
+## İçindekiler
+- [Özellikler](#özellikler)
+- [Mimari](#mimari)
+- [Kullanılan Teknolojiler](#kullanılan-teknolojiler)
+- [Veritabanı](#veritabanı)
+- [Kurulum ve Çalıştırma](#kurulum-ve-çalıştırma)
+- [Testler](#testler)
+- [Kod Kalitesi ve Güvenlik](#kod-kalitesi-ve-güvenlik)
+- [Yapay Zeka Kullanımı](#yapay-zeka-kullanımı)
+- [Karşılaşılan Zorluklar ve Çözümler](#karşılaşılan-zorluklar-ve-çözümler)
+- [Geliştirme Süreci](#geliştirme-süreci)
+- [Proje Durumu](#proje-durumu)
+- [Belgeler](#belgeler)
+
+## Özellikler
+- Birden fazla cihaz için sensör verisi simülasyonu (cihaz listesi ve gönderim aralığı ayarlanabilir)
+- MQTT üzerinden gerçek zamanlı veri iletimi (Mosquitto, QoS 1)
+- Gelen her mesajın doğrulanması; bozuk veya sahte mesajlar veritabanına girmez
+- SQLite veritabanına kalıcı kayıt
+- Salt okunur REST API: cihaz listesi, son ölçümler, zaman aralığına göre ölçümler, istatistikler
+- Streamlit + Plotly panel: cihaz kartları, canlı grafikler, otomatik yenileme
+- Alarm sistemi: panelden canlı değiştirilebilen eşikler ve veri göndermeyi bırakan cihazların tespiti
+- Birim, API, dashboard ve uçtan uca MQTT entegrasyon testleri
+- Her PR'da çalışan CI: lint, biçim, güvenlik taraması, bağımlılık denetimi, testler ve kapsam
+
+## Mimari
+
+Sistem birbirinden bağımsız çalışan küçük süreçlerden oluşur. Bileşenler birbirini doğrudan
+çağırmaz; aralarında yalnızca MQTT mesajları, veritabanı ve HTTP vardır.
+
+```mermaid
+flowchart LR
+    SIM["Sensör simülatörü<br/>simulator/publisher.py"] -- "MQTT publish<br/>factory/&lt;cihaz&gt;/telemetry" --> BRK[("Mosquitto<br/>MQTT broker")]
+    BRK -- "MQTT subscribe<br/>factory/+/telemetry" --> SUB["Subscriber<br/>collector/subscriber.py"]
+    SUB -- "doğrula + kaydet" --> DB[("SQLite<br/>data/sensors.db")]
+    DB -- "okuma" --> API["REST API<br/>api/app.py"]
+    API -- "HTTP / JSON" --> UI["Dashboard<br/>dashboard/app.py"]
+```
+
+| Bileşen | Klasör | Sorumluluk |
+|---|---|---|
+| Ayarlar | `config.py` | `.env` dosyasından ayarları okur ve doğrular |
+| Sensör simülatörü ve publisher | `simulator/` | Her cihaz için ölçüm üretir ve MQTT'ye gönderir |
+| Subscriber | `collector/` | MQTT mesajlarını dinler, doğrular, veritabanına yazar |
+| Depolama | `storage/` | Tablo şeması ve tüm SQL sorguları |
+| REST API | `api/` | Ölçümleri HTTP/JSON olarak sunar (FastAPI) |
+| Dashboard | `dashboard/` | Grafikler, alarm eşikleri, cihaz durumu (Streamlit) |
+
+**Başlıca tasarım kararları:**
+- **MQTT ile gevşek bağlılık:** Sensörler ve panel birbirini tanımaz; yeni cihaz eklemek için kod değişmez.
+- **Tek yazar:** Veritabanına yalnızca subscriber yazar; API ve dashboard yalnızca okur.
+- **Katmanlar:** SQL yalnızca `storage/` içindedir; API yalnızca HTTP ile, dashboard yalnızca görünümle ilgilenir. Böylece her katman ayrı test edilir.
+- **SQL injection'a kapalı sorgular:** SQL metinleri sabittir, kullanıcı girdisi yalnızca parametre olarak gönderilir.
+- **Yalnızca yerel erişim:** Broker ve API yalnızca `127.0.0.1` adresini dinler.
+
+Veri akışı, mesaj biçimi, API uç noktaları ve bütün tasarım kararları gerekçeleriyle
+[`docs/mimari.md`](docs/mimari.md) içindedir.
 
 ## Kullanılan Teknolojiler
-- Python 3.13
-- MQTT / Mosquitto
-- FastAPI
-- SQLite
-- Streamlit
-- Plotly
-- Pytest
-- Git ve GitHub
 
-## Planlanan Özellikler
-- Python ile sensör verisi simülasyonu
-- MQTT üzerinden gerçek zamanlı veri iletimi
-- Canlı sensör grafikleri
-- SQLite veritabanına veri kaydı
-- Alarm ve eşik değeri kontrolü
-- Geçmiş sensör verilerinin görüntülenmesi
+| Teknoloji | Kullanım amacı |
+|---|---|
+| Python 3.13 | Bütün bileşenler |
+| Mosquitto + paho-mqtt | MQTT broker ve istemci kütüphanesi |
+| SQLite | Ölçümlerin kalıcı olarak saklanması |
+| FastAPI + Uvicorn | REST API |
+| Streamlit + Plotly + pandas | Dashboard ve grafikler |
+| httpx | Dashboard'un API'ye istek göndermesi |
+| pytest + pytest-cov | Testler ve test kapsamı |
+| Ruff | Lint ve kod biçimi |
+| Bandit + pip-audit | Kod güvenlik taraması ve bağımlılık açığı denetimi |
+| GitHub Actions + Dependabot | CI ve bağımlılık güncellemeleri |
+| Claude Code | Yapay zeka destekli geliştirme aracı ([ayrıntılar](#yapay-zeka-kullanımı)) |
 
-## Tamamlanan Çalışmalar
-- Python geliştirme ortamı oluşturuldu.
-- Gerekli Python paketleri yüklendi.
-- Sensör simülatörü geliştirildi (cihaz kimliği ayarlanabilir).
-- `.env` tabanlı, doğrulamalı ayar modülü eklendi (`config.py`).
-- Birden fazla cihaz için MQTT publisher geliştirildi (`simulator/publisher.py`).
-- MQTT subscriber geliştirildi: `factory/+/telemetry` dinlenir, gelen mesajlar doğrulanır ve SQLite'a kaydedilir (`collector/subscriber.py`, `storage/database.py`).
-- Salt okunur REST API geliştirildi: `/health`, `/devices`, `/readings/latest`, `/readings`, `/stats` (`api/`).
-- Streamlit + Plotly dashboard geliştirildi: cihaz kartları, canlı grafikler, otomatik yenileme, ayarlanabilir alarm eşikleri ve veri göndermeyi bırakan cihazların tespiti (`dashboard/`).
-- 143 otomatik test yazıldı (birim, API, dashboard ve MQTT entegrasyon testleri); GitHub Actions her PR'da lint, format ve testleri çalıştırır.
-- Güvenlik kontrolleri eklendi: Bandit (kod taraması) ve pip-audit (bağımlılık açıkları) her PR'da CI'da çalışır; Dependabot bağımlılık güncellemeleri için haftalık PR açar.
-- Mimari, karşılaşılan zorluklar ve yapay zeka kullanımı `docs/` klasöründe belgelendi.
+## Veritabanı
 
-## Çalıştırma
-Mosquitto, Windows kurulumunda servis olarak 1883 portunda otomatik çalışır; ayrıca başlatılmasına gerek yoktur. Servisin durumunu kontrol etmek için:
+Veritabanı olarak **SQLite** kullanılır. Ölçümler `data/sensors.db` dosyasındaki `readings`
+tablosunda tutulur. Tablo ilk çalıştırmada otomatik oluşturulur.
+
+| Sütun | Tür | Açıklama |
+|---|---|---|
+| `id` | INTEGER | Otomatik artan anahtar |
+| `device_id` | TEXT | Cihaz kimliği, örneğin `MOTOR-001` |
+| `timestamp` | TEXT | Ölçüm zamanı (UTC, ISO 8601) |
+| `temperature`, `humidity`, `vibration`, `current` | REAL | Ölçüm değerleri |
+| `received_at` | TEXT | Subscriber'ın mesajı aldığı zaman |
+
+`(device_id, timestamp)` indeksi, panelin en sık yaptığı "bir cihazın son ölçümleri" sorgusunu
+hızlandırır. Veritabanı dosyası `.gitignore` ile repoya eklenmez.
+
+## Kurulum ve Çalıştırma
+
+Gereksinimler: Python 3.13 ve Mosquitto. Mosquitto, Windows kurulumunda servis olarak 1883
+portunda otomatik çalışır. Servisin durumunu kontrol etmek için:
 ```powershell
 Get-Service mosquitto
 ```
-Ayar dosyasını oluşturun:
+
+Proje klasöründe sanal ortamı oluşturup bağımlılıkları kurun:
+```powershell
+python -m venv .venv
+```
+```powershell
+.venv\Scripts\Activate.ps1
+```
+```powershell
+pip install -r requirements-dev.txt
+```
+
+Ayar dosyasını oluşturun (ayarların açıklamaları dosyanın içindedir):
 ```powershell
 copy .env.example .env
 ```
-Ardından subscriber ve publisher'ı iki ayrı terminalde çalıştırın:
-```powershell
-python -m collector.subscriber
-```
-```powershell
-python -m simulator.publisher
-```
-Ölçümler varsayılan olarak `data/sensors.db` dosyasına yazılır (`DATABASE_PATH` ile değiştirilebilir).
 
-REST API'yi üçüncü bir terminalde başlatın:
-```powershell
-python -m api.main
-```
-API yalnızca bu bilgisayardan erişilebilir: `http://127.0.0.1:8000`. Etkileşimli belge ve deneme sayfası: `http://127.0.0.1:8000/docs`. Endpoint'lerin listesi `docs/mimari.md` içindedir.
+Her bileşeni ayrı bir terminalde, proje klasöründen başlatın:
 
-Dashboard'u dördüncü bir terminalde, proje klasöründen başlatın:
-```powershell
-python -m streamlit run dashboard/app.py
-```
-Panel `http://localhost:8501` adresinde açılır. Veriler API üzerinden okunur; API'nin adresi `.env` içindeki `API_URL` ile değiştirilebilir.
+1. Subscriber (ölçümleri veritabanına yazar):
+   ```powershell
+   python -m collector.subscriber
+   ```
+2. Publisher (sensör simülatörü):
+   ```powershell
+   python -m simulator.publisher
+   ```
+3. REST API: `http://127.0.0.1:8000`, deneme sayfası `http://127.0.0.1:8000/docs`
+   ```powershell
+   python -m api.main
+   ```
+4. Dashboard: `http://localhost:8501`
+   ```powershell
+   python -m streamlit run dashboard/app.py
+   ```
 
-## Güvenlik Kontrolleri
-CI'da da çalışan kontrolleri yerelde çalıştırmak için (proje klasöründe, sanal ortam açıkken):
+## Testler
+
+```powershell
+pytest
+```
+
+| Tür | Dosyalar | Ne test edilir |
+|---|---|---|
+| Birim | `test_config`, `test_sensor`, `test_publisher`, `test_subscriber`, `test_database`, `test_alarms`, `test_views` | Broker gerektirmez; MQTT istemcisi yerine sahte nesneler kullanılır |
+| API | `test_api`, `test_api_client` | Gerçek HTTP istekleri, hata durumları (`422`, `503`) |
+| Dashboard | `test_dashboard_app` | Cihaz kartları ve alarmlar, veri göndermeyen cihaz, eşik değişikliği, boş veritabanı, API'ye ulaşılamaması |
+| Entegrasyon | `test_mqtt_integration` | Uçtan uca zincir: publisher → Mosquitto → subscriber → SQLite |
+
+Toplam **143 test** vardır. Test kapsamı **%94**'tür (satır + dal); CI kapsam %80'in altına
+düşerse başarısız olur. Entegrasyon testleri çalışan bir broker ister; broker yoksa otomatik
+atlanır.
+
+## Kod Kalitesi ve Güvenlik
+
+Aşağıdaki kontroller her pull request'te ve `main`'e her push'ta GitHub Actions'ta çalışır.
+Biri başarısız olursa CI kırmızı olur.
+
+| Kontrol | Araç | Sonuç |
+|---|---|---|
+| Lint (PEP 8, olası hatalar, import sırası) | `ruff check` | Hata yok |
+| Kod biçimi | `ruff format --check` | Hata yok |
+| Kod güvenlik taraması | `bandit` | Bulgu yok |
+| Bağımlılık açıkları (CVE) | `pip-audit` | Bilinen açık yok |
+| Testler ve kapsam | `pytest --cov` | 143 test, kapsam %94 |
+
+Dependabot, bağımlılıkların ve GitHub Actions'ın yeni sürümleri için haftalık PR açar.
+
+Kontrolleri yerelde çalıştırmak için (sanal ortam açıkken):
+```powershell
+ruff check .
+```
 ```powershell
 bandit -c pyproject.toml -r .
 ```
 ```powershell
 pip-audit -r requirements-dev.txt
 ```
-Bandit ayarları `pyproject.toml` içindeki `[tool.bandit]` bölümündedir. Bilerek kabul edilen bulgular ve gerekçeleri `docs/zorluklar.md` içinde yazılıdır.
+
+Bandit'in simülatördeki `random` kullanımı için verdiği 4 bulgu incelenmiş ve gerekçesiyle kabul
+edilmiştir (bkz. [zorluklar, madde 9](docs/zorluklar.md)).
 
 ## Yapay Zeka Kullanımı
-Projenin geliştirilmesinde Claude'dan yazılım mimarisi, Python kodları, hata ayıklama ve test geliştirme konularında destek alınmaktadır.
 
-AI tarafından önerilen kodlar çalıştırılarak test edilmektedir.
+Bu projede yapay zeka, ürünün içinde bir özellik olarak değil, **geliştirme aracı** olarak
+kullanılmıştır. Yaklaşım "vibe coding" değil, **agentic engineering**'dir: yapay zeka kod,
+test ve doküman yazar; her çıktı geliştirici tarafından incelenir, testlerle doğrulanır ve
+gerektiğinde düzeltilir veya reddedilir. Kararları geliştirici verir.
+
+### Kullanılan araç
+
+| Araç | Model | Nasıl kullanıldı |
+|---|---|---|
+| Claude Code (Claude masaüstü uygulaması ve claude.ai) | Claude Opus | Proje klasöründe çalışan bir ajan olarak: dosyaları okuma, kod ve test yazma, testleri ve analiz araçlarını çalıştırma, commit hazırlama |
+
+### Nerelerde kullanıldı
+
+| Alan | Yapay zekanın yaptığı | Geliştiricinin yaptığı |
+|---|---|---|
+| Tasarım ve mimari | Modül yapısını, veritabanı şemasını, MQTT topic düzenini ve mesaj doğrulama kurallarını önerdi | Teknolojileri ve mimariyi seçti, önerileri onayladı veya değiştirdi |
+| MQTT (simülatör, publisher, subscriber) | Kodu ve sahte MQTT istemcili birim testlerini yazdı | Mosquitto'yu kurdu, sistemi gerçek broker ile uçtan uca çalıştırdı |
+| Veritabanı ve REST API | Depolama katmanını, SQL sorgularını, FastAPI uç noktalarını ve testlerini yazdı | API'yi gerçek veriyle denedi; testlerin göremediği bir hata böyle bulundu (zorluklar, madde 8) |
+| Dashboard ve alarmlar | Streamlit sayfasını, grafikleri, alarm eşiklerini ve testlerini yazdı | Paneli tarayıcıda çalıştırıp kontrol etti |
+| Testler | Birim, API, dashboard ve entegrasyon testlerini yazdı; kararsızlık için testleri tekrar tekrar çalıştırdı | Test sonuçlarını kontrol etti |
+| Güvenlik | Bandit ve pip-audit'i çalıştırdı, bulguları analiz etti, CI adımlarını ve Dependabot'u ekledi | Bulguların kabul gerekçesini onayladı |
+| Hata ayıklama | Mosquitto ayarlarını, dinlenen portları ve thread sorunlarını inceledi | Hataları fark edip bildirdi (zorluklar, madde 1) |
+| Dokümantasyon | README'yi ve `docs/` altındaki belgeleri yazdı | İçeriği okudu ve düzeltti |
+
+### Çalışma kuralları
+
+Yapay zekaya oturum başında şu kurallar verildi:
+
+1. Adım adım ilerlemek; her adımı Türkçe açıklamak.
+2. Kod yazmadan önce mevcut dosyaları incelemek; önemli kararları gerekçesiyle açıklamak.
+3. Her mantıksal değişikliği ayrı bir commit yapmak (Conventional Commits).
+4. Commit öncesi `ruff check`, `ruff format --check` ve `pytest` çalıştırmak.
+5. `.env` dosyasını asla commit'lememek.
+
+### Çıktılar nasıl doğrulandı
+- **Testler:** Yazılan her özellik birim ve entegrasyon testleriyle doğrulandı.
+- **Araçlar:** Ruff, Bandit ve pip-audit her PR'da CI'da çalıştı.
+- **Gerçek ortamda deneme:** Sistem Mosquitto ile uçtan uca çalıştırıldı. Testlerin göremediği hatalar böyle bulundu.
+- **Diff incelemesi:** Her commit'ten önce değişiklik okundu.
+
+### Yapay zeka çıktısının düzeltildiği örnekler
+- Yapay zekanın README'ye yazdığı `mosquitto -p 1883` komutu, broker zaten servis olarak çalıştığı için hata veriyordu. Geliştirici fark etti ve düzeltildi.
+- Planda broker'a parola eklemek vardı. Geliştirici gerek olmadığına karar verdi ve bu adım çıkarıldı. Önce broker'ın yalnızca yerel makineyi dinlediği doğrulandı.
+- İlk çalışmada subscriber tek büyük commit olarak eklendi. Geliştirici her mantıksal değişikliğin ayrı commit olmasını kural haline getirdi.
+- Yapay zekanın yazdığı test dosyaları birkaç kez biçim kontrolünden geçemedi ve commit'ten önce düzeltildi.
+
+Ayrıntılar ve ilgili commit'ler için [`docs/ai-kullanim.md`](docs/ai-kullanim.md) belgesine bakın.
+
+## Karşılaşılan Zorluklar ve Çözümler
+
+| # | Zorluk | Çözüm |
+|---|---|---|
+| 1 | README'deki komut, zaten çalışan broker'ı ikinci kez başlatmaya çalışıyordu | Komut kaldırıldı, yerine servis durumunu gösteren komut eklendi |
+| 2 | Aynı MQTT istemci kimliğiyle bağlanan istemciler birbirini düşürüyordu | İstemci kimliği parametre yapıldı; testler benzersiz kimlik kullanır |
+| 3 | SQLite bağlantısı başka bir thread'den kullanılamıyordu | Bağlantı, subscriber'ın çalıştığı thread'de açıldı |
+| 4 | Entegrasyon testi gerçek ortamı etkileyebilir ve rastgele başarısız olabilirdi | Her test kendi topic'ini ve geçici veritabanını kullanır; sabit bekleme yerine koşul kontrolü yapılır |
+| 5 | Geçersiz veya sahte mesajlar veritabanına girebilirdi (`NaN`, `true` gibi değerler dahil) | Mesajlar kaydedilmeden önce alan alan doğrulanır |
+| 6 | Broker'a parola gerekip gerekmediği | Broker'ın yalnızca yerel makineyi dinlediği doğrulandı; kod parolaya hazır bırakıldı |
+| 7 | FastAPI'nin farklı thread'leri ile SQLite bağlantısı | Her istek kendi bağlantısını açar ve kapatır |
+| 8 | İstatistik ortalamalarında kayan nokta gürültüsü (yalnızca gerçek veriyle görüldü) | Ortalamalar SQL'de iki ondalığa yuvarlandı |
+| 9 | Bandit'in simülatördeki `random` kullanımını açık olarak işaretlemesi | Bulgular incelendi; güvenlik amaçlı olmadığı için gerekçesiyle işaretlendi |
+
+Her zorluğun nedeni, incelemesi ve ilgili commit'i [`docs/zorluklar.md`](docs/zorluklar.md) içindedir.
+
+## Geliştirme Süreci
+
+- Proje GitHub üzerinde geliştirildi. Her özellik ayrı bir dalda yapılıp pull request ile `main`'e birleştirildi.
+- Commit mesajları [Conventional Commits](https://www.conventionalcommits.org/) biçimindedir (`feat:`, `fix:`, `test:`, `docs:`, `ci:`, `chore:`).
+- Her PR'da CI çalışır; PR'lar CI başarılı olduktan sonra birleştirildi.
+
+| PR | Dal | İçerik |
+|---|---|---|
+| #1 | `feature/mqtt-integration` | Ayar modülü, MQTT publisher ve subscriber, SQLite kaydı, araç yapılandırması |
+| #2 | `feature/mqtt-security` | İstemci kimliği düzeltmesi, entegrasyon testleri, CI, mimari, zorluklar ve yapay zeka belgeleri |
+| #3 | `feature/api` | REST API ve sorgular |
+| #4 | `feature/dashboard` | Streamlit dashboard, canlı grafikler ve alarmlar |
+| #5 | `chore/security` | Bandit, pip-audit ve Dependabot |
 
 ## Proje Durumu
-Geliştirme aşamasında.
 
-## Geliştirilecek Modüller
-1. MQTT haberleşmesi
-2. Veritabanı ve API
-3. Gerçek zamanlı dashboard
-4. Alarm sistemi
-5. Entegrasyon testleri
-6. Kod kalitesi analizi
+| Modül | Durum |
+|---|---|
+| MQTT haberleşmesi | Tamamlandı |
+| Veritabanı ve REST API | Tamamlandı |
+| Gerçek zamanlı dashboard | Tamamlandı |
+| Alarm sistemi | Tamamlandı |
+| Entegrasyon testleri | Tamamlandı |
+| Güvenlik kontrolleri | Tamamlandı |
+| Kod kalitesi ölçümü (SonarQube Cloud) | Devam ediyor |
+
+## Belgeler
+- [`docs/mimari.md`](docs/mimari.md): bileşenler, veri akışı, mesaj biçimi, API, veritabanı şeması ve tasarım kararları
+- [`docs/zorluklar.md`](docs/zorluklar.md): karşılaşılan sorunlar, nedenleri ve çözümleri
+- [`docs/ai-kullanim.md`](docs/ai-kullanim.md): yapay zekanın nasıl kullanıldığı ve çıktıların nasıl doğrulandığı
