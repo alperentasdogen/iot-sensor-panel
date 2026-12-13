@@ -11,8 +11,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Empty for pull requests from Dependabot, which cannot read repository secrets.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history lets SonarQube Cloud tell new code from old code.
+          fetch-depth: 0
 
       - uses: actions/setup-python@v7
         with:
@@ -49,3 +55,8 @@ jobs:
         with:
           name: coverage-xml
           path: coverage.xml
+
+      # Settings come from [tool.sonar] in pyproject.toml; coverage.xml is sent too.
+      - name: SonarQube Cloud analysis
+        if: env.SONAR_TOKEN != ''
+        run: pysonar
