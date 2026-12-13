@@ -20,8 +20,11 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
 
+      # requirements-dev.txt is a lock file: every package, direct or indirect, is
+      # pinned with its hash, and only prebuilt wheels are installed, so no setup
+      # script from a source package runs here.
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: pip install --only-binary ":all:" --require-hashes -r requirements-dev.txt
 
       - name: Lint
         run: ruff check .
