@@ -37,7 +37,15 @@ jobs:
       - name: Dependency audit (pip-audit)
         run: pip-audit -r requirements-dev.txt
 
-      # No MQTT broker runs here, so tests marked 'integration' are skipped.
+      # Ubuntu starts Mosquitto as a service on localhost:1883 right after install.
+      - name: Install MQTT broker
+        run: sudo apt-get update -q && sudo apt-get install -y -q mosquitto
+
+      # Fail here if the broker is not up, so the integration tests never skip silently.
+      - name: Wait for MQTT broker
+        run: timeout 15 bash -c 'until nc -z localhost 1883; do sleep 0.5; done'
+
+      # Runs unit, API and dashboard tests plus the MQTT integration tests.
       - name: Test with coverage
         run: pytest --cov=. --cov-report=term --cov-report=xml
 

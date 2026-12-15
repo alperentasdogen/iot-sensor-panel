@@ -105,3 +105,21 @@ ilgili commit ile birlikte verilmiştir.
   Bandit yine uyarır. Testler `pyproject.toml` içindeki `[tool.bandit]` ayarıyla taramadan
   çıkarıldı. Bandit ve `pip-audit` artık her PR'da CI'da çalışır.
 - **Commit:** `fix: mark simulated sensor noise as non-security random use`
+
+## 10. Testlerin hiç çalışmadığı CI ve fazla karmaşık iki fonksiyon
+
+- **Sorun:** Kod kalitesi analizinde iki şey görüldü:
+  - CI'da MQTT broker olmadığı için iki entegrasyon testi her çalıştırmada atlanıyordu.
+    CI yeşil görünse de MQTT zinciri orada hiç test edilmiyordu.
+  - `radon` ile ölçülen karmaşıklıkta `parse_reading` 14, `load_settings` 12 çıktı (C notu).
+    Bu fonksiyonlar her yeni doğrulama kuralıyla büyüyordu.
+- **Çözüm:**
+  - CI testlerden önce Mosquitto'yu kurar ve 1883 portu açılana kadar en fazla 15 saniye
+    bekler; açılmazsa job hata verir. Testler sessizce atlanamaz.
+  - Her alanın doğrulaması ayrı bir fonksiyona taşındı (`parse_reading` 14 → 3,
+    `load_settings` 12 → 7). Mevcut testler değiştirilmeden geçti, yani davranış aynı kaldı.
+  - Ruff'ta `C90` kuralı `max-complexity = 10` ile açıldı; sınırı aşan yeni kod CI'dan geçmez.
+- **Commit'ler:** `refactor: split message validation into one helper per field`,
+  `refactor: move device list and API URL parsing out of load_settings`,
+  `chore: fail lint when a function's complexity exceeds 10`,
+  `ci: run the MQTT integration tests against Mosquitto`

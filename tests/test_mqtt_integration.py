@@ -1,7 +1,7 @@
 """End-to-end tests: publisher -> MQTT broker -> subscriber -> SQLite.
 
 These tests need a running broker (MQTT_HOST/MQTT_PORT, default localhost:1883)
-and are skipped when none is reachable, for example in CI.
+and are skipped when none is reachable. CI installs Mosquitto, so they run there.
 """
 
 import json

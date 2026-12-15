@@ -149,4 +149,4 @@ CREATE INDEX idx_readings_device_time ON readings (device_id, timestamp);
 |---|---|---|
 | Birim | `tests/test_config.py`, `test_sensor.py`, `test_publisher.py`, `test_subscriber.py`, `test_database.py` | Broker gerektirmez; MQTT istemcisi yerine sahte nesneler kullanılır. |
 | API | `tests/test_api.py` | FastAPI `TestClient` ile gerçek HTTP istekleri; geçici bir veritabanı kullanılır. Başarılı yanıtlar, `422` ve `503` durumları test edilir. |
-| Entegrasyon | `tests/test_mqtt_integration.py` | Gerçek zinciri çalıştırır: publisher → Mosquitto → subscriber → SQLite. Broker yoksa otomatik atlanır. |
+| Entegrasyon | `tests/test_mqtt_integration.py` | Gerçek zinciri çalıştırır: publisher → Mosquitto → subscriber → SQLite. CI testlerden önce Mosquitto'yu kurar; yerelde broker yoksa testler otomatik atlanır. |

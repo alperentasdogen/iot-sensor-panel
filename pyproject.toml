@@ -10,8 +10,12 @@ line-length = 100
 [tool.ruff.lint]
 # E/W: PEP 8 stil hataları, F: hatalar (kullanılmayan import vb.),
 # I: import sıralaması, B: olası bug kalıpları, UP: eski sözdizimi,
-# SIM: sadeleştirilebilecek kod
-select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+# SIM: sadeleştirilebilecek kod, C90: fonksiyon karmaşıklığı (McCabe)
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C90"]
+
+[tool.ruff.lint.mccabe]
+# Bir fonksiyonda 10'dan fazla bağımsız yol (if, for, except...) olursa lint hata verir.
+max-complexity = 10
 
 [tool.bandit]
 # Testler assert kullanır ve sahte parolalar ("secret") içerir; Bandit bunları

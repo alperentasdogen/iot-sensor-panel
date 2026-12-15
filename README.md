@@ -78,7 +78,7 @@ Veri akışı, mesaj biçimi, API uç noktaları ve bütün tasarım kararları 
 | Streamlit + Plotly + pandas | Dashboard ve grafikler |
 | httpx | Dashboard'un API'ye istek göndermesi |
 | pytest + pytest-cov | Testler ve test kapsamı |
-| Ruff | Lint ve kod biçimi |
+| Ruff | Lint, kod biçimi ve karmaşıklık sınırı |
 | Bandit + pip-audit | Kod güvenlik taraması ve bağımlılık açığı denetimi |
 | GitHub Actions + Dependabot | CI ve bağımlılık güncellemeleri |
 | Claude Code | Yapay zeka destekli geliştirme aracı ([ayrıntılar](#yapay-zeka-kullanımı)) |
@@ -270,17 +270,19 @@ Her zorluğun nedeni, incelemesi ve ilgili commit'i [`docs/zorluklar.md`](docs/z
 
 ## Proje Durumu
 
-| Modül | Durum |
-|---|---|
-| MQTT haberleşmesi | Tamamlandı |
-| Veritabanı ve REST API | Tamamlandı |
-| Gerçek zamanlı dashboard | Tamamlandı |
-| Alarm sistemi | Tamamlandı |
-| Entegrasyon testleri | Tamamlandı |
-| Güvenlik kontrolleri | Tamamlandı |
-| Kod kalitesi ölçümü (SonarQube Cloud) | Devam ediyor |
+| Modül | Durum | Ayrıntı |
+|---|---|---|
+| MQTT haberleşmesi | Tamamlandı | `simulator/`, `collector/` |
+| Veritabanı ve REST API | Tamamlandı | `storage/`, `api/` |
+| Gerçek zamanlı dashboard | Tamamlandı | `dashboard/` |
+| Alarm sistemi | Tamamlandı | `dashboard/alarms.py` |
+| Entegrasyon testleri | Tamamlandı | `tests/test_mqtt_integration.py`, CI'da gerçek Mosquitto ile |
+| Güvenlik kontrolleri | Tamamlandı | Bandit, pip-audit, Dependabot |
+| Kod kalitesi analizi | Tamamlandı | [`docs/kod-kalitesi.md`](docs/kod-kalitesi.md) |
+| SonarQube Cloud | Devam ediyor | |
 
 ## Belgeler
 - [`docs/mimari.md`](docs/mimari.md): bileşenler, veri akışı, mesaj biçimi, API, veritabanı şeması ve tasarım kararları
+- [`docs/kod-kalitesi.md`](docs/kod-kalitesi.md): kalite ölçümleri ve yapılan iyileştirmeler
 - [`docs/zorluklar.md`](docs/zorluklar.md): karşılaşılan sorunlar, nedenleri ve çözümleri
 - [`docs/ai-kullanim.md`](docs/ai-kullanim.md): yapay zekanın nasıl kullanıldığı ve çıktıların nasıl doğrulandığı
