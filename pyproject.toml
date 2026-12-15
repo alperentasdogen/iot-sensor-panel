@@ -22,6 +22,15 @@ max-complexity = 10
 # B101/B105 olarak işaretler. Testler üretimde çalışmadığı için taranmaz.
 exclude_dirs = ["tests", ".venv"]
 
+[tool.sonar]
+# SonarQube Cloud analysis, run by pysonar in CI (see .github/workflows/ci.yml).
+projectKey = "alperentasdogen_iot-sensor-panel"
+organization = "alperentasdogen"
+sources = "api,collector,dashboard,simulator,storage,config.py,.github"
+tests = "tests"
+"python.version" = "3.13"
+"python.coverage.reportPaths" = "coverage.xml"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

@@ -11,8 +11,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Empty for pull requests from Dependabot, which cannot read repository secrets.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history lets SonarQube Cloud tell new code from old code.
+          fetch-depth: 0
 
       - uses: actions/setup-python@v7
         with:
@@ -20,8 +26,11 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
 
+      # requirements-dev.txt is a lock file: every package, direct or indirect, is
+      # pinned with its hash, and only prebuilt wheels are installed, so no setup
+      # script from a source package runs here.
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: pip install --only-binary ":all:" --require-hashes -r requirements-dev.txt
 
       - name: Lint
         run: ruff check .
@@ -54,3 +63,8 @@ jobs:
         with:
           name: coverage-xml
           path: coverage.xml
+
+      # Settings come from [tool.sonar] in pyproject.toml; coverage.xml is sent too.
+      - name: SonarQube Cloud analysis
+        if: env.SONAR_TOKEN != ''
+        run: pysonar
