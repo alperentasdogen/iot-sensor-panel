@@ -1,6 +1,11 @@
 # Endüstriyel IoT Sensör İzleme Paneli
 
 [![CI](https://github.com/alperentasdogen/iot-sensor-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/alperentasdogen/iot-sensor-panel/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=alperentasdogen_iot-sensor-panel&metric=alert_status)](https://sonarcloud.io/summary/overall?id=alperentasdogen_iot-sensor-panel)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=alperentasdogen_iot-sensor-panel&metric=coverage)](https://sonarcloud.io/summary/overall?id=alperentasdogen_iot-sensor-panel)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=alperentasdogen_iot-sensor-panel&metric=sqale_rating)](https://sonarcloud.io/summary/overall?id=alperentasdogen_iot-sensor-panel)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=alperentasdogen_iot-sensor-panel&metric=security_rating)](https://sonarcloud.io/summary/overall?id=alperentasdogen_iot-sensor-panel)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=alperentasdogen_iot-sensor-panel&metric=reliability_rating)](https://sonarcloud.io/summary/overall?id=alperentasdogen_iot-sensor-panel)
 
 Endüstriyel ortamlardaki sensör verilerini MQTT üzerinden gerçek zamanlı izleyen bir IoT
 uygulaması. Sıcaklık, nem, titreşim ve motor akımı ölçümleri simüle edilir, mesaj kuyruğu
@@ -171,6 +176,10 @@ Biri başarısız olursa CI kırmızı olur.
 | Kod güvenlik taraması | `bandit` | Bulgu yok |
 | Bağımlılık açıkları (CVE) | `pip-audit` | Bilinen açık yok |
 | Testler ve kapsam | `pytest --cov` | 143 test, kapsam %94 |
+| Kalite ölçümü (bulgu, tekrar, güvenlik, kapsam) | SonarQube Cloud | Quality Gate geçti, 0 bulgu, %0 tekrar, notlar A |
+
+SonarQube Cloud analizi CI'da testlerden sonra çalışır ve test kapsamını da alır. Ayrıntılar:
+[`docs/kod-kalitesi.md`](docs/kod-kalitesi.md#sonarqube-cloud).
 
 Dependabot, bağımlılıkların ve GitHub Actions'ın yeni sürümleri için haftalık PR açar.
 
@@ -279,7 +288,7 @@ Her zorluğun nedeni, incelemesi ve ilgili commit'i [`docs/zorluklar.md`](docs/z
 | Entegrasyon testleri | Tamamlandı | `tests/test_mqtt_integration.py`, CI'da gerçek Mosquitto ile |
 | Güvenlik kontrolleri | Tamamlandı | Bandit, pip-audit, Dependabot |
 | Kod kalitesi analizi | Tamamlandı | [`docs/kod-kalitesi.md`](docs/kod-kalitesi.md) |
-| SonarQube Cloud | Devam ediyor | |
+| SonarQube Cloud | Tamamlandı | [Rapor](https://sonarcloud.io/summary/overall?id=alperentasdogen_iot-sensor-panel) |
 
 ## Belgeler
 - [`docs/mimari.md`](docs/mimari.md): bileşenler, veri akışı, mesaj biçimi, API, veritabanı şeması ve tasarım kararları

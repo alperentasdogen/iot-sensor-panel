@@ -13,6 +13,7 @@ sonucunda yapılan iyileştirmeleri anlatır. Ölçümler uygulama kodu üzerind
 | `pytest --cov` | Testler ve test kapsamı (satır + dal) | CI, her PR | Başarısız test veya kapsam %80'in altında |
 | `bandit` | Kodda güvenlik açığı kalıpları | CI, her PR | Herhangi bir bulgu |
 | `pip-audit` | Bağımlılıklarda bilinen açıklar (CVE) | CI, her PR | Açığı olan paket |
+| SonarQube Cloud | Bulgular (bug, code smell), güvenlik açıkları ve hotspot'lar, kod tekrarı, kapsam; A–E notları | CI, her PR ve `main` | Quality Gate'in geçmemesi |
 | `radon` | Karmaşıklık ve bakım kolaylığı endeksi | Elle, analiz için | – (yalnızca ölçüm) |
 
 ## Ölçüm Sonuçları
@@ -85,6 +86,29 @@ Bunun için yeni bir bağımlılık gerekmedi, çünkü Ruff zaten kullanılıyo
 ("skipped"). Yani publisher → broker → subscriber → SQLite zinciri yalnızca geliştiricinin
 bilgisayarında test ediliyordu. Artık CI, testlerden önce Mosquitto'yu kurar. Broker
 15 saniye içinde açılmazsa job hata verir; böylece testler sessizce atlanamaz.
+
+## SonarQube Cloud
+
+Kod kalitesi, ders rehberinde örnek verilen ölçüm aracı SonarQube Cloud ile de ölçülür.
+Analiz CI'da `pysonar` ile çalışır ve pytest'in ürettiği `coverage.xml` dosyasını da alır.
+Ayarlar `pyproject.toml` içindeki `[tool.sonar]` bölümündedir.
+
+| Ölçüt | Sonuç |
+|---|---|
+| Quality Gate | Geçti |
+| Bulgular (issues) | 0 |
+| Güvenlik bulguları ve hotspot'lar | 0 |
+| Kod tekrarı | %0,0 |
+| Test kapsamı | %93,6 |
+| Güvenilirlik, güvenlik ve bakım kolaylığı notları | A |
+| Analiz edilen kod | 890 satır |
+
+SonarQube'un ilk analizi, CI'ın bağımlılıkları kilitlemeden kurmasını iki bulgu olarak
+raporladı (`githubactions:S8544`, `githubactions:S8541`). Bütün bağımlılıklar hash'leriyle
+kilitlendi ve CI yalnızca hash'i doğrulanmış hazır paketleri kuracak şekilde değiştirildi
+(PR #12).
+
+Güncel rapor: https://sonarcloud.io/summary/overall?id=alperentasdogen_iot-sensor-panel
 
 ## Yerelde Çalıştırma
 
