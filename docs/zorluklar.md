@@ -123,3 +123,20 @@ ilgili commit ile birlikte verilmiştir.
   `refactor: move device list and API URL parsing out of load_settings`,
   `chore: fail lint when a function's complexity exceeds 10`,
   `ci: run the MQTT integration tests against Mosquitto`
+
+## 11. Temiz kurulumda bulunan iki sorun
+
+- **Sorun:** Sürüm öncesinde proje GitHub'dan boş bir klasöre yeniden indirildi, yeni bir sanal
+  ortamda kuruldu ve bütün bileşenler çalıştırıldı. Kurulum ve 143 test sorunsuzdu; ancak iki
+  şey görüldü:
+  - Aynı bilgisayarda projenin ikinci bir kopyası çalışırken iki kopyanın subscriber ve
+    publisher'ı birbirini sürekli düşürdü (`Disconnected from broker`). Aynı istemci kimliği
+    (`client_id`) ile bağlanan ikinci istemci ilkini düşürür (madde 2).
+  - Streamlit açılırken "Network URL" ve "External URL" adreslerini de yazdı: panel, broker ve
+    API'nin aksine, yalnızca bu bilgisayarı değil ağdaki bütün arayüzleri dinliyordu.
+- **Çözüm:**
+  - İlk durum bir hata değil, beklenen davranıştır: aynı anda tek kopya çalıştırılmalıdır. Kopya
+    kapatılınca zincir sorunsuz çalıştı.
+  - `.streamlit/config.toml` dosyasına `server.address = "127.0.0.1"` eklendi. Artık bütün
+    bileşenler yalnızca yerel makineden erişilebilir.
+- **Commit:** `fix: make the dashboard listen on localhost only`

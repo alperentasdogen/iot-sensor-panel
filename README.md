@@ -14,6 +14,11 @@ panelde gösterilir. Eşik değerleri aşıldığında panel alarm verir.
 
 Proje, dersin proje önerilerindeki **P0016 – IoT Sensör Paneli** fikrine dayanır.
 
+![IoT Sensör Paneli: cihaz kartları, canlı grafikler ve alarm tablosu](docs/images/dashboard.png)
+
+*Panel çalışırken: üç motorun son ölçümleri, eşik çizgili canlı grafikler ve eşiği aşan ölçümlerin
+listesi. Simülatör değerleri rastgele ürettiği için alarm sayısı yüksektir.*
+
 ## İçindekiler
 - [Özellikler](#özellikler)
 - [Mimari](#mimari)
@@ -67,7 +72,7 @@ flowchart LR
 - **Tek yazar:** Veritabanına yalnızca subscriber yazar; API ve dashboard yalnızca okur.
 - **Katmanlar:** SQL yalnızca `storage/` içindedir; API yalnızca HTTP ile, dashboard yalnızca görünümle ilgilenir. Böylece her katman ayrı test edilir.
 - **SQL injection'a kapalı sorgular:** SQL metinleri sabittir, kullanıcı girdisi yalnızca parametre olarak gönderilir.
-- **Yalnızca yerel erişim:** Broker ve API yalnızca `127.0.0.1` adresini dinler.
+- **Yalnızca yerel erişim:** Broker, API ve dashboard yalnızca `127.0.0.1` adresini dinler.
 
 Veri akışı, mesaj biçimi, API uç noktaları ve bütün tasarım kararları gerekçeleriyle
 [`docs/mimari.md`](docs/mimari.md) içindedir.
@@ -142,10 +147,13 @@ Her bileşeni ayrı bir terminalde, proje klasöründen başlatın:
    ```powershell
    python -m api.main
    ```
-4. Dashboard: `http://localhost:8501`
+4. Dashboard: `http://127.0.0.1:8501`
    ```powershell
    python -m streamlit run dashboard/app.py
    ```
+
+Projenin aynı anda yalnızca bir kopyası çalıştırılmalıdır. İki kopyanın subscriber ve publisher'ı
+aynı MQTT istemci kimliğini kullandığı için broker birini sürekli düşürür.
 
 ## Testler
 
@@ -260,6 +268,8 @@ Ayrıntılar ve ilgili commit'ler için [`docs/ai-kullanim.md`](docs/ai-kullanim
 | 7 | FastAPI'nin farklı thread'leri ile SQLite bağlantısı | Her istek kendi bağlantısını açar ve kapatır |
 | 8 | İstatistik ortalamalarında kayan nokta gürültüsü (yalnızca gerçek veriyle görüldü) | Ortalamalar SQL'de iki ondalığa yuvarlandı |
 | 9 | Bandit'in simülatördeki `random` kullanımını açık olarak işaretlemesi | Bulgular incelendi; güvenlik amaçlı olmadığı için gerekçesiyle işaretlendi |
+| 10 | CI'da broker olmadığı için entegrasyon testleri hiç çalışmıyordu; iki fonksiyon fazla karmaşıktı | CI'a Mosquitto eklendi; fonksiyonlar bölündü, karmaşıklık sınırı 10 yapıldı |
+| 11 | Temiz kurulum testinde dashboard'un ağdaki bütün arayüzleri dinlediği görüldü | Streamlit `127.0.0.1` adresine sınırlandı |
 
 Her zorluğun nedeni, incelemesi ve ilgili commit'i [`docs/zorluklar.md`](docs/zorluklar.md) içindedir.
 
@@ -276,8 +286,16 @@ Her zorluğun nedeni, incelemesi ve ilgili commit'i [`docs/zorluklar.md`](docs/z
 | #3 | `feature/api` | REST API ve sorgular |
 | #4 | `feature/dashboard` | Streamlit dashboard, canlı grafikler ve alarmlar |
 | #5 | `chore/security` | Bandit, pip-audit ve Dependabot |
+| #11 | `claude/admiring-fermat-cvi6c4` | Karmaşıklığın azaltılması, CI'da MQTT entegrasyon testleri, kod kalitesi raporu |
+| #12 | `chore/sonarcloud` | Hash'li bağımlılık kilidi ve SonarQube Cloud analizi |
+| #13 | `docs/sonar-badges` | SonarQube rozetleri ve sonuçları |
+| – | `chore/release-1.0.0` | Temiz kurulum testi, dashboard'un yerel erişime sınırlanması, ekran görüntüsü, v1.0.0 |
+
+#6–#10 numaralı PR'ları Dependabot açmıştır (paket sürüm güncellemeleri).
 
 ## Proje Durumu
+
+Güncel sürüm: **v1.0.0**. Planlanan bütün modüller tamamlandı.
 
 | Modül | Durum | Ayrıntı |
 |---|---|---|

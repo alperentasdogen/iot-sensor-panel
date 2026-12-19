@@ -60,7 +60,7 @@ yalnızca sunucu loguna yazılır.
 
 ## Dashboard
 
-`python -m streamlit run dashboard/app.py` ile `http://localhost:8501` adresinde çalışır ve verileri
+`python -m streamlit run dashboard/app.py` ile `http://127.0.0.1:8501` adresinde çalışır ve verileri
 yalnızca REST API üzerinden okur (`API_URL`).
 
 | Modül | Sorumluluk |
@@ -140,6 +140,7 @@ CREATE INDEX idx_readings_device_time ON readings (device_id, timestamp);
 | SQL sorguları yalnızca `storage/database.py` içinde | API katmanı HTTP ile (doğrulama, yanıt biçimi) ilgilenir; sorgular HTTP'den bağımsız test edilir. |
 | API'de istek başına bir veritabanı bağlantısı | Bağlantı istekler arasında paylaşılmaz. FastAPI senkron fonksiyonları farklı thread'lerde çalıştırabildiği için bağlantı `check_same_thread=False` ile açılır. |
 | API yalnızca `127.0.0.1` adresini dinler | Broker ile aynı ilke: sistem yalnızca yerel makineden erişilebilir. |
+| Dashboard yalnızca `127.0.0.1` adresini dinler | Streamlit varsayılan olarak bütün ağ arayüzlerini dinler; `.streamlit/config.toml` içindeki `server.address` ayarı paneli de yerel makineyle sınırlar. |
 | Ayarlar `.env` dosyasından okunur | Ortama özgü değerler koddan ayrılır; `.env` repoya girmez, örneği `.env.example` dosyasındadır. |
 | Broker'da kimlik doğrulama yok | Mosquitto 2.x varsayılan olarak yalnızca `127.0.0.1` ve `::1` adreslerini dinler; ağdan erişilemez. Kod `MQTT_USERNAME` / `MQTT_PASSWORD` ile kimlik doğrulamaya hazırdır. |
 
