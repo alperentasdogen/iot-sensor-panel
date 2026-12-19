@@ -140,3 +140,21 @@ ilgili commit ile birlikte verilmiştir.
   - `.streamlit/config.toml` dosyasına `server.address = "127.0.0.1"` eklendi. Artık bütün
     bileşenler yalnızca yerel makineden erişilebilir.
 - **Commit:** `fix: make the dashboard listen on localhost only`
+
+## 12. Dependabot PR'larının çakışmaları ve bozulan `requirements.in`
+
+- **Sorun:** Beş Dependabot PR'ı aynı bağımlılık dosyalarını değiştiriyordu; biri birleştirilince
+  diğerleri çakıştı. Çakışmalar GitHub'ın web editöründe çözülürken yalnızca `<<<<<<<`,
+  `=======`, `>>>>>>>` işaretleri silindi, iki tarafın satırları da bırakıldı. `requirements.in`
+  dosyasında aynı paket farklı sürümlerle birden çok kez yazıldı ve dal adları
+  (`main`, `dependabot/pip/...`) paket satırı olarak kaldı. `main` satırını pip "main adlı
+  paketi kur" diye okur; bu, bilinmeyen bir paketin kurulmasına yol açabilirdi.
+- **İnceleme:** CI ve kurulum `requirements.in` dosyasını değil, hash'li kilit dosyalarını
+  (`requirements.txt`, `requirements-dev.txt`) kullandığı için çalışan sistem etkilenmedi.
+  Kilit dosyalarında yalnızca sürüm ve hash satırları değişmişti, tekrar eden paket yoktu.
+  Ancak Dependabot'un `main` üzerindeki güncelleme çalışmaları bu dosya yüzünden başarısız oldu.
+- **Çözüm:** `requirements.in` her paket bir kez ve kilit dosyalarındaki sürümle yeniden
+  yazıldı; yeni sürümlerle 143 test geçti. Bundan sonra bağımlılık PR'larındaki çakışmalar
+  web editöründe çözülmez: PR'a `@dependabot recreate` yorumu yazılır, Dependabot PR'ı güncel
+  `main` üzerinden yeniden oluşturur.
+- **Commit:** `fix: remove conflict leftovers from requirements.in`
