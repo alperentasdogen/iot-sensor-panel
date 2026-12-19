@@ -7,3 +7,8 @@ toolbarMode = "viewer"
 [browser]
 # Do not send usage statistics to Streamlit.
 gatherUsageStats = false
+
+[server]
+# Listen on this computer only, like the MQTT broker and the API. Streamlit
+# listens on every network interface by default.
+address = "127.0.0.1"
