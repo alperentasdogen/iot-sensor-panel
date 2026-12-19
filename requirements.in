@@ -9,5 +9,5 @@ streamlit==1.68.0
 plotly==7.1.0
 main
 pandas==3.1.1
-httpx==0.28.1
+httpx==0.29.0
 python-dotenv==1.2.4
