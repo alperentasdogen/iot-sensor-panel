@@ -1,10 +1,17 @@
 paho-mqtt==2.2.0
+dependabot/pip/uvicorn-0.55.0
+fastapi==0.163.1
+dependabot/pip/uvicorn-0.55.0
+uvicorn==0.57.0
+
 fastapi==0.168.1
+main
 uvicorn==0.54.0
 dependabot/pip/plotly-7.2.0
 streamlit==1.67.0
 plotly==7.2.0
 
+main
 streamlit==1.68.0
 plotly==7.1.0
 main
