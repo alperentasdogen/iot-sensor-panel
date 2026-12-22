@@ -158,3 +158,20 @@ ilgili commit ile birlikte verilmiştir.
   web editöründe çözülmez: PR'a `@dependabot recreate` yorumu yazılır, Dependabot PR'ı güncel
   `main` üzerinden yeniden oluşturur.
 - **Commit:** `fix: remove conflict leftovers from requirements.in`
+
+## 13. Düzeltmesi olmayan bir bağımlılık açığı (Pillow)
+
+- **Sorun:** 22 Aralık 2026'da CI'daki `pip-audit` adımı başarısız oldu: Pillow 13.0.0'da
+  `CVE-2026-137940` (`GHSA-rr9w-vmjp-9cg9`) açığı yayımlanmıştı. Açık, `ImageMath` modülündeki
+  tam sayı bölme ve mod işlemleri özel hazırlanmış bir TIFF görüntüsüyle çalıştırıldığında
+  programın çökmesine yol açıyor (önem derecesi: orta). Açığın düzeltildiği bir Pillow sürümü
+  henüz yayımlanmamıştı; 13.0.0 en güncel sürümdü.
+- **İnceleme:**
+  - Pillow'u proje doğrudan kullanmıyor; yalnızca Streamlit'in bağımlılığı olarak kuruluyor.
+  - Projenin kodunda ve kurulu kütüphanelerde `ImageMath` çağıran bir yer yok.
+  - Panel kullanıcıdan görüntü dosyası almıyor ve yalnızca `127.0.0.1` adresini dinliyor.
+- **Çözüm:** Açık, yalnızca bu kimlikle ve gerekçesi CI dosyasına yazılarak `pip-audit`
+  denetiminden muaf tutuldu (`--ignore-vuln`). Başka bir paketteki ya da Pillow'daki başka bir
+  açık CI'ı yine başarısız yapar. Düzeltilmiş Pillow sürümü çıkınca Dependabot güncelleme PR'ı
+  açacak; o PR ile birlikte muafiyet kaldırılacak.
+- **Commit:** `ci: allow the unfixed Pillow ImageMath advisory in pip-audit`
