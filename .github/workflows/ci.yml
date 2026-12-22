@@ -43,8 +43,13 @@ jobs:
         run: bandit -c pyproject.toml -r .
 
       # Fails when a pinned package has a known vulnerability.
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): Pillow ImageMath crash, no fixed release
+      # yet. Pillow comes only through Streamlit and nothing here calls ImageMath; see
+      # docs/zorluklar.md, item 13. Remove the ignore once Dependabot bumps Pillow.
       - name: Dependency audit (pip-audit)
-        run: pip-audit -r requirements-dev.txt
+        run: >-
+          pip-audit -r requirements-dev.txt
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
 
       # Ubuntu starts Mosquitto as a service on localhost:1883 right after install.
       - name: Install MQTT broker

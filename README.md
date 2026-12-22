@@ -182,7 +182,7 @@ Biri başarısız olursa CI kırmızı olur.
 | Lint (PEP 8, olası hatalar, import sırası) | `ruff check` | Hata yok |
 | Kod biçimi | `ruff format --check` | Hata yok |
 | Kod güvenlik taraması | `bandit` | Bulgu yok |
-| Bağımlılık açıkları (CVE) | `pip-audit` | Bilinen açık yok |
+| Bağımlılık açıkları (CVE) | `pip-audit` | Düzeltmesi henüz olmayan 1 açık incelenip gerekçesiyle muaf tutuldu ([zorluklar, madde 13](docs/zorluklar.md)) |
 | Testler ve kapsam | `pytest --cov` | 143 test, kapsam %94 |
 | Kalite ölçümü (bulgu, tekrar, güvenlik, kapsam) | SonarQube Cloud | Quality Gate geçti, 0 bulgu, %0 tekrar, notlar A |
 
