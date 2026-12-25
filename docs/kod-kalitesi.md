@@ -24,7 +24,7 @@ sonucunda yapılan iyileştirmeleri anlatır. Ölçümler uygulama kodu üzerind
 | Test kapsamı | %94 (satır + dal), alt sınır %80 |
 | Ruff lint ve biçim | Hata yok |
 | Bandit | Bulgu yok (4 satır gerekçesiyle `# nosec B311`, bkz. `docs/zorluklar.md` madde 9) |
-| pip-audit | Bilinen açık yok |
+| pip-audit | Düzeltmesi henüz olmayan 1 açık (Pillow) gerekçesiyle muaf, başka bulgu yok (bkz. `docs/zorluklar.md` madde 13) |
 | Ortalama döngüsel karmaşıklık | 2,54 (A); 71 fonksiyon/metot |
 | En karmaşık fonksiyon | `render_dashboard`: 10 (B) |
 | Bakım kolaylığı endeksi (MI) | Bütün dosyalar A; en düşük `config.py`: 43 |
