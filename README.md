@@ -334,3 +334,4 @@ Güncel sürüm: **v1.0.0**. Planlanan bütün modüller tamamlandı.
 - [`docs/kod-kalitesi.md`](docs/kod-kalitesi.md): kalite ölçümleri ve yapılan iyileştirmeler
 - [`docs/zorluklar.md`](docs/zorluklar.md): karşılaşılan sorunlar, nedenleri ve çözümleri
 - [`docs/ai-kullanim.md`](docs/ai-kullanim.md): yapay zekanın nasıl kullanıldığı ve çıktıların nasıl doğrulandığı
+- [`docs/ai-usage-log.md`](docs/ai-usage-log.md): yapay zeka kullanım günlüğü; kabul ve ret kararları, yapay zekanın yanıldığı yerler
