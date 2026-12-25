@@ -45,9 +45,10 @@ Yapay zekaya oturum başında şu kurallar verildi ve her adımda uygulandı:
 
 ## Yapay Zeka Çıktısının Düzeltildiği veya Yönlendirildiği Örnekler
 
-1. **Hatalı çalıştırma talimatı geliştirici tarafından yakalandı.** Yapay zekanın README'ye
+1. **Hatalı çalıştırma talimatı ikinci bir incelemede yakalandı.** Yapay zekanın README'ye
    yazdığı `mosquitto -p 1883` komutu, Mosquitto zaten servis olarak çalıştığı için hata
-   veriyordu. Geliştirici bunu fark edip düzeltilmesini istedi (`26d2536`).
+   veriyordu. Hata, repo ayrı bir yapay zeka oturumunda yeniden incelettirilince bulundu;
+   geliştirici düzeltilmesini istedi (`26d2536`).
 2. **Plan dışı bir adım geliştirici kararıyla çıkarıldı.** Planda broker'a parola eklemek
    vardı. Geliştirici gerek olmadığına karar verdi; yapay zeka uygulamadan önce broker'ın
    yalnızca localhost'u dinlediğini doğruladı ve karar gerekçesiyle belgelendi

@@ -111,15 +111,32 @@ hızlandırır. Veritabanı dosyası `.gitignore` ile repoya eklenmez.
 
 ## Kurulum ve Çalıştırma
 
-Gereksinimler: Python 3.13 ve Mosquitto. Mosquitto, Windows kurulumunda servis olarak 1883
-portunda otomatik çalışır. Servisin durumunu kontrol etmek için:
+Gereksinimler:
+- [Python 3.13](https://www.python.org/downloads/)
+- [Mosquitto](https://mosquitto.org/download/) (Windows için 64-bit kurulum dosyası; kurulumda
+  **Service** seçeneği işaretli olmalıdır)
+
+Mosquitto, Windows'ta servis olarak 1883 portunda otomatik çalışır. Servisin durumunu kontrol
+etmek için (`Running` görünmelidir):
 ```powershell
 Get-Service mosquitto
 ```
 
-Proje klasöründe sanal ortamı oluşturup bağımlılıkları kurun:
+Projeyi indirip klasörüne girin:
+```powershell
+git clone https://github.com/alperentasdogen/iot-sensor-panel
+```
+```powershell
+cd iot-sensor-panel
+```
+
+Sanal ortamı oluşturup bağımlılıkları kurun. `Set-ExecutionPolicy`, PowerShell'in sanal ortamı
+açan betiği çalıştırmasına izin verir ve yalnızca açık olan terminal penceresini etkiler:
 ```powershell
 python -m venv .venv
+```
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 ```
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -133,7 +150,8 @@ Ayar dosyasını oluşturun (ayarların açıklamaları dosyanın içindedir):
 copy .env.example .env
 ```
 
-Her bileşeni ayrı bir terminalde, proje klasöründen başlatın:
+Her bileşeni ayrı bir terminalde, proje klasöründen başlatın. Her yeni terminalde önce sanal
+ortamı açın (yukarıdaki `Set-ExecutionPolicy` ve `Activate.ps1` komutları):
 
 1. Subscriber (ölçümleri veritabanına yazar):
    ```powershell
@@ -228,7 +246,7 @@ gerektiğinde düzeltilir veya reddedilir. Kararları geliştirici verir.
 | Dashboard ve alarmlar | Streamlit sayfasını, grafikleri, alarm eşiklerini ve testlerini yazdı | Paneli tarayıcıda çalıştırıp kontrol etti |
 | Testler | Birim, API, dashboard ve entegrasyon testlerini yazdı; kararsızlık için testleri tekrar tekrar çalıştırdı | Test sonuçlarını kontrol etti |
 | Güvenlik | Bandit ve pip-audit'i çalıştırdı, bulguları analiz etti, CI adımlarını ve Dependabot'u ekledi | Bulguların kabul gerekçesini onayladı |
-| Hata ayıklama | Mosquitto ayarlarını, dinlenen portları ve thread sorunlarını inceledi | Hataları fark edip bildirdi (zorluklar, madde 1) |
+| Hata ayıklama | Mosquitto ayarlarını, dinlenen portları ve thread sorunlarını inceledi | Hata çıktılarını paylaştı, düzeltmeleri deneyip doğruladı |
 | Dokümantasyon | README'yi ve `docs/` altındaki belgeleri yazdı | İçeriği okudu ve düzeltti |
 
 ### Çalışma kuralları
@@ -248,7 +266,7 @@ Yapay zekaya oturum başında şu kurallar verildi:
 - **Diff incelemesi:** Her commit'ten önce değişiklik okundu.
 
 ### Yapay zeka çıktısının düzeltildiği örnekler
-- Yapay zekanın README'ye yazdığı `mosquitto -p 1883` komutu, broker zaten servis olarak çalıştığı için hata veriyordu. Geliştirici fark etti ve düzeltildi.
+- Yapay zekanın README'ye yazdığı `mosquitto -p 1883` komutu, broker zaten servis olarak çalıştığı için hata veriyordu. Hata, repo ayrı bir yapay zeka oturumunda yeniden incelettirilince bulundu ve düzeltildi.
 - Planda broker'a parola eklemek vardı. Geliştirici gerek olmadığına karar verdi ve bu adım çıkarıldı. Önce broker'ın yalnızca yerel makineyi dinlediği doğrulandı.
 - İlk çalışmada subscriber tek büyük commit olarak eklendi. Geliştirici her mantıksal değişikliğin ayrı commit olmasını kural haline getirdi.
 - Yapay zekanın yazdığı test dosyaları birkaç kez biçim kontrolünden geçemedi ve commit'ten önce düzeltildi.
@@ -270,6 +288,8 @@ Ayrıntılar ve ilgili commit'ler için [`docs/ai-kullanim.md`](docs/ai-kullanim
 | 9 | Bandit'in simülatördeki `random` kullanımını açık olarak işaretlemesi | Bulgular incelendi; güvenlik amaçlı olmadığı için gerekçesiyle işaretlendi |
 | 10 | CI'da broker olmadığı için entegrasyon testleri hiç çalışmıyordu; iki fonksiyon fazla karmaşıktı | CI'a Mosquitto eklendi; fonksiyonlar bölündü, karmaşıklık sınırı 10 yapıldı |
 | 11 | Temiz kurulum testinde dashboard'un ağdaki bütün arayüzleri dinlediği görüldü | Streamlit `127.0.0.1` adresine sınırlandı |
+| 12 | Dependabot PR'larının çakışmaları çözülürken `requirements.in` bozuldu | Dosya kilit dosyalarındaki sürümlerle yeniden yazıldı; sonraki çakışmalar için `@dependabot recreate` kullanılır |
+| 13 | Pillow'da düzeltmesi henüz olmayan bir açık CI'ı durdurdu | Projeyi etkilemediği incelendi; yalnızca bu açık gerekçesiyle muaf tutuldu |
 
 Her zorluğun nedeni, incelemesi ve ilgili commit'i [`docs/zorluklar.md`](docs/zorluklar.md) içindedir.
 
@@ -289,9 +309,10 @@ Her zorluğun nedeni, incelemesi ve ilgili commit'i [`docs/zorluklar.md`](docs/z
 | #11 | `claude/admiring-fermat-cvi6c4` | Karmaşıklığın azaltılması, CI'da MQTT entegrasyon testleri, kod kalitesi raporu |
 | #12 | `chore/sonarcloud` | Hash'li bağımlılık kilidi ve SonarQube Cloud analizi |
 | #13 | `docs/sonar-badges` | SonarQube rozetleri ve sonuçları |
-| – | `chore/release-1.0.0` | Temiz kurulum testi, dashboard'un yerel erişime sınırlanması, ekran görüntüsü, v1.0.0 |
+| #14 | `chore/release-1.0.0` | Temiz kurulum testi, dashboard'un yerel erişime sınırlanması, ekran görüntüsü, v1.0.0 |
+| #15 | `fix/requirements-in` | `requirements.in` düzeltmesi, Pillow açığının değerlendirilmesi |
 
-#6–#10 numaralı PR'ları Dependabot açmıştır (paket sürüm güncellemeleri).
+#6–#10 ve #16–#19 numaralı PR'ları Dependabot açmıştır (paket sürüm güncellemeleri).
 
 ## Proje Durumu
 
